@@ -1,0 +1,20 @@
+# 本机依赖与缓存
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+node_modules/
+cache/
+
+# 浏览器登录状态、凭据与运行产物
+.env
+.env.*
+!.env.example
+.workflow-state/
+browser-profile/
+.browser-state.json
+cookies*.json
+downloads/
+outputs/
+data/
+*.log
