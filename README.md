@@ -70,3 +70,14 @@ uv run python -m keyword_workflow.ai_competitor --asin B0HC74BBHL
 - AI 找竞品、拓展流量词等任务提交后，在“个人中心－我的导出”中点击对应记录的刷新按钮，确认状态变为“已完成”后再下载。
 - 如果需要前三产品图，悬停“导出”并勾选浮层中的“导出前3产品图”，然后点击“导出”。
 - 普通导出弹窗中的“展示前10产品图”不是“导出前3产品图”选项。
+
+## 合并关键词反查表
+
+多个 SellerSprite 关键词反查文件的主关键词表可以纵向合并，最左侧自动写入“来源ASIN”。Unique Words 和 Notes 不混入总表；跨 ASIN 的重复关键词保留。
+
+```powershell
+uv run python -m keyword_workflow.merge_reverse_keywords `
+  --input .\downloads\ReverseASIN-US-B0HHRF9Y19-All-192870.xlsx `
+          .\downloads\ReverseASIN-US-B0HFJHN8HF-All-192888.xlsx `
+  --output .\outputs\关键词反查合并总表.xlsx
+```
