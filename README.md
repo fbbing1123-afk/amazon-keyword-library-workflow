@@ -1,83 +1,129 @@
 # 亚马逊词库搭建工作流
 
-独立的亚马逊关键词库自动化项目。
+基于卖家精灵网页、Browser Use 和 Python + Playwright 的亚马逊关键词库工作流。
 
-当前阶段：项目初始化，后续按用户提供的实际网页、标签、点击顺序和处理规则逐步实现。
+本仓库保存可复用脚本、开发文档，以及已经跑通阶段的业务产物。浏览器登录态、Cookies、密钥和缓存不进入 Git。
 
-第一版独立开发，后续再决定是否接入原有选品调研项目。当前不接入 Jev；需要优化时按用户指示考虑。
+## 当前进度
 
-代码和说明使用本地 Git 保存版本。GitHub 远程仓库待用户决定后再配置。
+完整链路已经形成第一版脚本：
 
-## 浏览器与探索方式
+1. AI 找竞品并产出相关竞品 Excel。
+2. 按月销量和目标价格区间筛选竞品，并在原表标黄。
+3. 用选中 ASIN 批量查询拓展流量词，支持全部变体和前三产品图导出。
+4. 对前 5 个 ASIN 逐个导出历史全量反查关键词。
+5. 合并反查 Excel，并在最左侧标记来源 ASIN。
+6. 合并拓展流量词与反查关键词，按不区分大小写去重。
+7. 新建卖家精灵词库并批量导入关键词。
+8. 运行 KRT 关键词需求洞察，审核全部标签，并导出“包含全部标签”的报告。
 
-- 按用户要求，先使用 Browser Use 探索并核对实际操作，再将已确认的流程整理为 Python + Playwright 脚本；具体业务步骤等待用户逐段提供。
-- 沿用原选品调研项目的浏览器启动和连接方法，为本项目新建独立的持久化浏览器配置。用户手动完成卖家精灵登录及需要的插件安装，后续启动复用本项目配置以保留登录状态。
-- 启动时核对浏览器配置归属和实际连接地址，优先连接已运行的同配置实例；新启动时选择可用端口并在本机记录实际地址，避免误连其他浏览器。登录过期时由用户重新登录。
-- 不再以查找原项目的本机配置目录为前置条件。浏览器状态、凭据和业务下载不提交到 Git。
+本次真实业务的阶段文件已放入 `downloads/`、`outputs/` 和 `work/`。详细状态、任务 ID、已知问题和下一步见 [项目交接](docs/handoff.md) 与 [完整工作流](docs/workflow.md)。
 
-当前核对状态（2026-12-06）：已建立本项目专用的浏览器启动、端口归属校验和 CDP 连接检查。浏览器配置与登录数据保存在 `.workflow-state/`，不会提交到 Git。Browser Use 尚未接入或执行实际探索。
-
-## 启动项目浏览器
-
-在项目根目录运行：
+## 环境准备
 
 ```powershell
+uv sync
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\open_browser.ps1
 ```
 
-首次启动后，请在这个独立浏览器中完成：
-
-1. 按卖家精灵官网提示安装并启用卖家精灵插件。
-2. 登录卖家精灵网页，再打开 Amazon 页面右侧插件面板，确认插件也已登录。
-3. 保持这个浏览器窗口开启，后续脚本通过本机 CDP 地址连接，不会操作日常 Chrome 配置。
+首次启动项目专用浏览器后，手动完成卖家精灵登录和必要插件安装。后续脚本通过本机 CDP 复用该登录态。
 
 检查连接：
 
 ```powershell
-py -3.12 -m keyword_workflow.browser
+uv run python -m keyword_workflow.browser
 ```
 
-## Browser Use 与 Playwright
+## 快速运行
 
-安装项目依赖：
-
-```powershell
-uv sync
-```
-
-Browser Use 必须锁定项目专用 CDP，不能自动选择日常 Chrome。连接与探索方式见 [Browser Use 连接约定](docs/browser-use.md)。
-
-只读检查卖家精灵页面：
-
-```powershell
-uv run python -m keyword_workflow.playwright_browser --url-contains sellersprite.com
-```
-
-## AI 找竞品
-
-默认使用美国站、50 个相关竞品、开启变体去重，并导出 Excel：
+AI 找竞品。默认美国站、50 个相关竞品、变体去重：
 
 ```powershell
 uv run python -m keyword_workflow.ai_competitor --asin B0HC74BBHL
 ```
 
-只有用户明确指定时才传入 `--site` 或 `--competitor-count`。详见 [AI 找竞品流程](docs/ai-competitor.md)。
+筛选并标黄：
 
-筛选竞品时按销量降序，目标最多保留 20 个；符合销量和价格条件的记录不足 20 个时保留全部。详见 [竞品筛选](docs/competitor-filter.md)。
+```powershell
+uv run python -m keyword_workflow.competitor_filter `
+  --input .\downloads\AI-Competitor-US-B0HC74BBHL-20261206.xlsx `
+  --sheet "Competitor Analysis" `
+  --target-asin B0HC74BBHL `
+  --target-price 42.99 `
+  --price-percent 0.15 `
+  --limit 20 `
+  --output-json .\work\competitor-filter.json `
+  --output-xlsx .\outputs\AI-Competitor-US-B0HC74BBHL-top20-highlighted.xlsx
+```
 
-## 卖家精灵导出
+拓展流量词：
 
-- AI 找竞品、拓展流量词等任务提交后，在“个人中心－我的导出”中点击对应记录的刷新按钮，确认状态变为“已完成”后再下载。
-- 如果需要前三产品图，悬停“导出”并勾选浮层中的“导出前3产品图”，然后点击“导出”。
-- 普通导出弹窗中的“展示前10产品图”不是“导出前3产品图”选项。
+```powershell
+uv run python -m keyword_workflow.traffic_extend `
+  --asins "B0HHRF9Y19 B0HFJHN8HF B0HGBBK3RT B0H3993NTC B0HK8KCP9M" `
+  --site US
+```
 
-## 合并关键词反查表
+前 5 个 ASIN 的历史全量反查：
 
-多个 SellerSprite 关键词反查文件的主关键词表可以纵向合并，最左侧自动写入“来源ASIN”。Unique Words 和 Notes 不混入总表；跨 ASIN 的重复关键词保留。
+```powershell
+uv run python -m keyword_workflow.reverse_keyword `
+  --asins "B0HHRF9Y19 B0HFJHN8HF B0HGBBK3RT B0H3993NTC B0HK8KCP9M" `
+  --site US
+```
+
+合并反查表：
 
 ```powershell
 uv run python -m keyword_workflow.merge_reverse_keywords `
   --input .\downloads\ReverseASIN-US-B0HHRF9Y19-All-192870.xlsx `
           .\downloads\ReverseASIN-US-B0HFJHN8HF-All-192888.xlsx `
-  --output .\outputs\关键词反查合并总表.xlsx
+          .\downloads\ReverseASIN-US-B0HGBBK3RT-All-192889.xlsx `
+          .\downloads\ReverseASIN-US-B0H3993NTC-All-192891.xlsx `
+          .\downloads\ReverseASIN-US-B0HK8KCP9M-All-192899.xlsx `
+  --output .\outputs\ReverseASIN-US-5ASIN-All-Keywords-merged.xlsx
+```
+
+合并两类关键词来源：
+
+```powershell
+uv run python -m keyword_workflow.keyword_union `
+  --extension .\downloads\Traffic-Extend-US-B0HHRF9Y19-batch20-products-20261206.xlsx `
+  --reverse .\outputs\ReverseASIN-US-5ASIN-All-Keywords-merged.xlsx `
+  --words-output .\work\keyword-library-all-words.txt `
+  --summary-output .\work\keyword-union-summary.json
+```
+
+导入卖家精灵词库：
+
+```powershell
+uv run python -m keyword_workflow.keyword_library `
+  --words .\work\keyword-library-all-words.txt `
+  --name "starlink v5 mount" `
+  --site US
+```
+
+运行 KRT 并导出包含全部标签的 Excel：
+
+```powershell
+uv run python -m keyword_workflow.krt_insight `
+  --library "starlink v5 mount" `
+  --site US `
+  --root-standard broad
+```
+
+## 文档
+
+- [完整工作流与阶段映射](docs/workflow.md)
+- [项目交接与本次业务快照](docs/handoff.md)
+- [浏览器与 Browser Use](docs/browser-use.md)
+- [AI 找竞品](docs/ai-competitor.md)
+- [竞品筛选与标黄](docs/competitor-filter.md)
+- [KRT 关键词需求洞察](docs/krt-insight.md)
+- [关键词词库创建与导入](docs/keyword-library.md)
+
+## 测试
+
+```powershell
+uv run python -X utf8 -m unittest discover -s tests -v
 ```

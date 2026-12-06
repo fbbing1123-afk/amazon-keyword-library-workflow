@@ -7,7 +7,7 @@ node_modules/
 cache/
 *.egg-info/
 
-# 浏览器登录状态、凭据与运行产物
+# 浏览器登录状态与凭据
 .env
 .env.*
 !.env.example
@@ -15,8 +15,10 @@ cache/
 browser-profile/
 .browser-state.json
 cookies*.json
-downloads/
-outputs/
-data/
-work/
 *.log
+
+# Excel/OLE 临时锁文件和调试截图
+~$*.xlsx
+**/~$*.xlsx
+work/*.png
+work/*.tmp

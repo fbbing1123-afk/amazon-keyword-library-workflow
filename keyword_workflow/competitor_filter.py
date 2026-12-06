@@ -12,10 +12,12 @@ from pathlib import Path
 from typing import Any, Iterable, Mapping
 
 from openpyxl import load_workbook
+from openpyxl.styles import PatternFill
 
 
 DEFAULT_LIMIT = 20
 DEFAULT_PRICE_PERCENT = 0.15
+HIGHLIGHT_FILL = PatternFill("solid", fgColor="FFFFEB3B")
 
 
 def parse_number(value: Any) -> float | None:
@@ -150,6 +152,36 @@ def build_summary(
     }
 
 
+def write_highlighted_workbook(
+    source_path: Path,
+    destination_path: Path,
+    source_rows: Iterable[Mapping[str, Any]],
+    *,
+    sheet_name: str = "Competitor Analysis",
+) -> int:
+    """Copy the source workbook and yellow-highlight selected source rows."""
+    row_numbers = sorted(
+        {
+            int(row["_source_row"])
+            for row in source_rows
+            if str(row.get("_source_row", "")).isdigit()
+        }
+    )
+    workbook = load_workbook(source_path)
+    try:
+        if sheet_name not in workbook.sheetnames:
+            raise ValueError(f"工作表不存在：{sheet_name}")
+        sheet = workbook[sheet_name]
+        for row_number in row_numbers:
+            for column in range(1, sheet.max_column + 1):
+                sheet.cell(row_number, column).fill = HIGHLIGHT_FILL
+        destination_path.parent.mkdir(parents=True, exist_ok=True)
+        workbook.save(destination_path)
+    finally:
+        workbook.close()
+    return len(row_numbers)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="按销量和价格筛选卖家精灵竞品表"
@@ -161,6 +193,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--price-percent", type=float, default=DEFAULT_PRICE_PERCENT)
     parser.add_argument("--limit", type=int, default=DEFAULT_LIMIT)
     parser.add_argument("--output-json", type=Path)
+    parser.add_argument(
+        "--output-xlsx",
+        type=Path,
+        help="复制原表并只把入选 ASIN 所在行标黄，不新增工作表",
+    )
     args = parser.parse_args(argv)
 
     try:
@@ -178,6 +215,14 @@ def main(argv: list[str] | None = None) -> int:
             price_percent=args.price_percent,
             limit=args.limit,
         )
+        if args.output_xlsx:
+            summary["highlighted_rows"] = write_highlighted_workbook(
+                args.input,
+                args.output_xlsx,
+                result.selected,
+                sheet_name=args.sheet,
+            )
+            summary["highlighted_output"] = str(args.output_xlsx)
     except Exception as exc:
         print(f"竞品筛选失败：{exc}", file=sys.stderr)
         return 1
