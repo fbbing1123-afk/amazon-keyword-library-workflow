@@ -36,3 +36,19 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\open_browser.ps1
 ```powershell
 py -3.12 -m keyword_workflow.browser
 ```
+
+## Browser Use 与 Playwright
+
+安装项目依赖：
+
+```powershell
+uv sync
+```
+
+Browser Use 必须锁定项目专用 CDP，不能自动选择日常 Chrome。连接与探索方式见 [Browser Use 连接约定](docs/browser-use.md)。
+
+只读检查卖家精灵页面：
+
+```powershell
+uv run python -m keyword_workflow.playwright_browser --url-contains sellersprite.com
+```
