@@ -68,6 +68,7 @@ class BrowserConfig:
             raise RuntimeError("CDP 响应缺少 webSocketDebuggerUrl")
         if not isinstance(pages, list):
             raise RuntimeError("CDP 页面列表格式无效")
+        tabs = [page for page in pages if page.get("type") == "page"]
 
         return {
             "connected": True,
@@ -77,14 +78,14 @@ class BrowserConfig:
             "profile_dir": str(self.profile_dir),
             "browser_path": str(self.browser_path),
             "browser": version.get("Browser"),
-            "page_count": len(pages),
+            "page_count": len(tabs),
             "pages": [
                 {
                     "title": page.get("title", ""),
                     "url": page.get("url", ""),
                     "type": page.get("type", ""),
                 }
-                for page in pages
+                for page in tabs
             ],
         }
 

@@ -134,7 +134,8 @@ function Save-ProjectBrowserConfig {
   $versionUri = "http://127.0.0.1:$DebugPort/json/version"
   $pagesUri = "http://127.0.0.1:$DebugPort/json/list"
   $version = Invoke-RestMethod -Uri $versionUri -TimeoutSec 3
-  $pages = @(Invoke-RestMethod -Uri $pagesUri -TimeoutSec 3)
+  $targets = @(Invoke-RestMethod -Uri $pagesUri -TimeoutSec 3)
+  $pages = @($targets | Where-Object { $_.type -eq 'page' })
 
   $settings['project_id'] = 'amazon-keyword-library'
   $settings['profile_dir'] = $ProfileDir

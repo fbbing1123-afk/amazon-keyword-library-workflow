@@ -68,7 +68,14 @@ class BrowserConfigTests(unittest.TestCase):
                     "Browser": "Chrome/158",
                     "webSocketDebuggerUrl": "ws://127.0.0.1:9323/devtools/browser/x",
                 },
-                [{"title": "Amazon", "url": "https://www.amazon.com/", "type": "page"}],
+                [
+                    {"title": "Amazon", "url": "https://www.amazon.com/", "type": "page"},
+                    {
+                        "title": "Extension",
+                        "url": "chrome-extension://example/service-worker.js",
+                        "type": "service_worker",
+                    },
+                ],
             ],
         ):
             config = BrowserConfig(
