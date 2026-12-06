@@ -62,3 +62,5 @@ uv run python -m keyword_workflow.ai_competitor --asin B0HC74BBHL
 ```
 
 只有用户明确指定时才传入 `--site` 或 `--competitor-count`。详见 [AI 找竞品流程](docs/ai-competitor.md)。
+
+筛选竞品时按销量降序，目标最多保留 20 个；符合销量和价格条件的记录不足 20 个时保留全部。详见 [竞品筛选](docs/competitor-filter.md)。
