@@ -52,3 +52,13 @@ Browser Use 必须锁定项目专用 CDP，不能自动选择日常 Chrome。连
 ```powershell
 uv run python -m keyword_workflow.playwright_browser --url-contains sellersprite.com
 ```
+
+## AI 找竞品
+
+默认使用美国站、50 个相关竞品、开启变体去重，并导出 Excel：
+
+```powershell
+uv run python -m keyword_workflow.ai_competitor --asin B0HC74BBHL
+```
+
+只有用户明确指定时才传入 `--site` 或 `--competitor-count`。详见 [AI 找竞品流程](docs/ai-competitor.md)。
